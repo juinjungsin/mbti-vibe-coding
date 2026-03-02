@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나의 바이브코딩 MBTI는?</title>
+  <style>
+    :root {
+      --bg: #0a0a12;
+      --surface: #12121f;
+      --card: #1a1a2e;
+      --border: #2a2a4a;
+      --accent1: #7c3aed;
+      --accent2: #06b6d4;
+      --accent3: #f59e0b;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --gradient: linear-gradient(135deg, #7c3aed, #06b6d4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── 배경 파티클 ── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 24px 16px 80px;
+    }
+
+    /* ── 인트로 화면 ── */
+    #intro-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 60px;
+      animation: fadeIn .6s ease;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(124,58,237,.2);
+      border: 1px solid rgba(124,58,237,.4);
+      border-radius: 99px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: #a78bfa;
+      margin-bottom: 28px;
+    }
+    .badge .dot { width:6px;height:6px;border-radius:50%;background:#7c3aed;animation:pulse 1.5s infinite; }
+
+    .intro-title {
+      font-size: clamp(28px, 6vw, 48px);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .intro-title .highlight {
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .intro-sub {
+      font-size: 16px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 480px;
+      margin-bottom: 40px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 40px;
+    }
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 12px;
+      text-align: center;
+    }
+    .info-card .icon { font-size: 26px; margin-bottom: 8px; }
+    .info-card .label { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+    .info-card .value { font-size: 15px; font-weight: 700; }
+
+    .btn-start {
+      background: var(--gradient);
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 48px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 0 32px rgba(124,58,237,.4);
+    }
+    .btn-start:hover { transform: translateY(-2px); box-shadow: 0 0 48px rgba(124,58,237,.6); }
+    .btn-start:active { transform: translateY(0); }
+
+    /* ── 퀴즈 화면 ── */
+    #quiz-screen { display: none; }
+
+    .progress-wrap {
+      margin-bottom: 28px;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--gradient);
+      border-radius: 99px;
+      transition: width .4s cubic-bezier(.4,0,.2,1);
+    }
+
+    .dimension-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6,182,212,.15);
+      border: 1px solid rgba(6,182,212,.3);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #67e8f9;
+      margin-bottom: 16px;
+    }
+
+    .question-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      margin-bottom: 20px;
+      animation: slideUp .4s ease;
+    }
+
+    .question-number {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      font-size: clamp(17px, 3.5vw, 22px);
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .question-emoji {
+      font-size: 36px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .option-btn {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      color: var(--text);
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      transition: all .2s;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .option-btn .opt-icon {
+      font-size: 20px;
+      min-width: 28px;
+      margin-top: 1px;
+    }
+    .option-btn .opt-text {
+      flex: 1;
+      line-height: 1.5;
+    }
+    .option-btn .opt-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+    .option-btn:hover {
+      border-color: var(--accent1);
+      background: rgba(124,58,237,.1);
+      transform: translateX(4px);
+    }
+    .option-btn.selected {
+      border-color: var(--accent2);
+      background: rgba(6,182,212,.1);
+    }
+    .option-btn.selected-a { border-color: var(--accent1); background: rgba(124,58,237,.15); }
+    .option-btn.selected-b { border-color: var(--accent2); background: rgba(6,182,212,.15); }
+
+    /* ── 결과 화면 ── */
+    #result-screen { display: none; animation: fadeIn .6s ease; }
+
+    .result-header {
+      text-align: center;
+      padding: 40px 0 32px;
+    }
+    .result-type-tag {
+      display: inline-block;
+      background: var(--gradient);
+      border-radius: 12px;
+      padding: 6px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .result-type {
+      font-size: clamp(52px, 12vw, 80px);
+      font-weight: 900;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 4px;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    .result-name {
+      font-size: clamp(20px, 4vw, 28px);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .result-emoji { font-size: 56px; margin-bottom: 16px; display: block; }
+    .result-tagline {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .result-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .result-section h3 {
+      font-size: 14px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .result-section h3::before {
+      content: '';
+      display: inline-block;
+      width: 3px;
+      height: 14px;
+      background: var(--gradient);
+      border-radius: 2px;
+    }
+
+    .trait-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .trait-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .trait-list li .t-icon { font-size: 18px; min-width: 24px; }
+
+    .strength-item { color: #86efac; }
+    .weakness-item { color: #fca5a5; }
+
+    .bars-wrap { display: flex; flex-direction: column; gap: 14px; }
+    .bar-row { display: flex; flex-direction: column; gap: 6px; }
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .bar-labels .left { color: #a78bfa; font-weight: 700; }
+    .bar-labels .right { color: var(--text-muted); }
+    .bar-track {
+      height: 10px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--gradient);
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(.4,0,.2,1) .3s;
+    }
+
+    .pair-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pair-chip {
+      background: rgba(124,58,237,.2);
+      border: 1px solid rgba(124,58,237,.3);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #c4b5fd;
+    }
+
+    .dev-style-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--text-muted);
+    }
+    .dev-style-box strong { color: var(--text); }
+
+    .share-section {
+      text-align: center;
+      padding: 32px 0 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-retry {
+      background: transparent;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 36px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-retry:hover { border-color: var(--accent1); color: #a78bfa; }
+
+    .btn-share {
+      background: var(--gradient);
+      border: none;
+      border-radius: 14px;
+      padding: 14px 36px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 0 24px rgba(124,58,237,.4);
+    }
+    .btn-share:hover { transform: translateY(-2px); box-shadow: 0 0 40px rgba(124,58,237,.6); }
+
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    /* ── 공통 ── */
+    @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+    @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 14px;
+      color: var(--text);
+      z-index: 999;
+      transition: transform .3s cubic-bezier(.4,0,.2,1);
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      .info-grid { grid-template-columns: repeat(3,1fr); }
+      .question-card { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+  <!-- ══════════════════ 인트로 ══════════════════ -->
+  <div id="intro-screen">
+    <div class="badge">
+      <span class="dot"></span>
+      바이브코딩 성격 진단
+    </div>
+    <h1 class="intro-title">
+      나의 <span class="highlight">코딩 바이브</span>로<br>
+      MBTI를 알아보자
+    </h1>
+    <p class="intro-sub">
+      커밋 스타일, 버그 대처법, AI 활용 방식…<br>
+      당신이 코드를 짜는 방식에 숨겨진 MBTI를 찾아드립니다.
+    </p>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="icon">🎯</div>
+        <div class="label">질문 수</div>
+        <div class="value">12문항</div>
+      </div>
+      <div class="info-card">
+        <div class="icon">⚡</div>
+        <div class="label">소요 시간</div>
+        <div class="value">약 3분</div>
+      </div>
+      <div class="info-card">
+        <div class="icon">🤖</div>
+        <div class="label">분석 유형</div>
+        <div class="value">16가지</div>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startQuiz()">
+      🚀 &nbsp; 지금 바로 시작하기
+    </button>
+  </div>
+
+  <!-- ══════════════════ 퀴즈 ══════════════════ -->
+  <div id="quiz-screen">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="progress-label">1 / 12</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="dimension-tag" id="dim-tag">⚡ E / I 유형 파악 중</div>
+
+    <div class="question-card" id="q-card">
+      <div class="question-number" id="q-num">Q1</div>
+      <span class="question-emoji" id="q-emoji">💬</span>
+      <div class="question-text" id="q-text">질문 로딩 중...</div>
+      <div class="options" id="q-options"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ 결과 ══════════════════ -->
+  <div id="result-screen">
+    <div class="result-header">
+      <div class="result-type-tag">🎉 당신의 코딩 MBTI</div>
+      <div class="result-type" id="res-type">INTP</div>
+      <span class="result-emoji" id="res-emoji">🔭</span>
+      <div class="result-name" id="res-name">알고리즘 탐구자</div>
+      <p class="result-tagline" id="res-tagline">코드를 짜기 전에 이미 머릿속에서 세 가지 풀이법을 검토하고 있는 유형</p>
+    </div>
+
+    <!-- 성향 비율 -->
+    <div class="result-section">
+      <h3>성향 분석</h3>
+      <div class="bars-wrap" id="bars-wrap"></div>
+    </div>
+
+    <!-- 개발 스타일 -->
+    <div class="result-section">
+      <h3>바이브코딩 스타일</h3>
+      <div class="dev-style-box" id="dev-style-box"></div>
+    </div>
+
+    <!-- 강점 -->
+    <div class="result-section">
+      <h3>개발 강점</h3>
+      <ul class="trait-list" id="strengths-list"></ul>
+    </div>
+
+    <!-- 약점 -->
+    <div class="result-section">
+      <h3>조심해야 할 점</h3>
+      <ul class="trait-list" id="weakness-list"></ul>
+    </div>
+
+    <!-- 페어프로그래밍 궁합 -->
+    <div class="result-section">
+      <h3>페어프로그래밍 최고 궁합</h3>
+      <div class="pair-chips" id="pair-chips"></div>
+    </div>
+
+    <div class="share-section">
+      <div class="btn-row">
+        <button class="btn-retry" onclick="retryQuiz()">↩ 다시 하기</button>
+        <button class="btn-share" onclick="copyResult()">🔗 결과 공유하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">📋 클립보드에 복사되었습니다!</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  배경 파티클
+// ══════════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+
+  const COLORS = ['#7c3aed','#06b6d4','#f59e0b','#ec4899','#10b981'];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+
+  function init() {
+    particles = Array.from({ length: 60 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 2 + 0.5,
+      dx: (Math.random() - .5) * .4,
+      dy: (Math.random() - .5) * .4,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      alpha: Math.random() * .5 + .1,
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + Math.round(p.alpha * 255).toString(16).padStart(2,'0');
+      ctx.fill();
+      p.x += p.dx; p.y += p.dy;
+      if (p.x < 0) p.x = w;
+      if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h;
+      if (p.y > h) p.y = 0;
+    });
+
+    // draw connecting lines
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 100) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(124,58,237,${.08 * (1 - dist/100)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', () => { resize(); init(); });
+  resize(); init(); draw();
+})();
+
+// ══════════════════════════════════════════════
+//  질문 데이터
+// ══════════════════════════════════════════════
+const questions = [
+  // E/I
+  {
+    dim: 'EI', emoji: '🆘', tag: '⚡ E / I 유형 파악 중',
+    text: '코드가 막혀서 30분째 안 풀릴 때, 당신은?',
+    a: { icon: '🗣️', text: '바로 팀원이나 커뮤니티에 물어본다', label: '소통이 최고야!', val: 'E' },
+    b: { icon: '🔍', text: '혼자 끝까지 파고들어 해결한다', label: '나 혼자서 할 수 있어', val: 'I' },
+  },
+  {
+    dim: 'EI', emoji: '💻', tag: '⚡ E / I 유형 파악 중',
+    text: '이상적인 코딩 환경은?',
+    a: { icon: '☕', text: '카페나 코워킹스페이스에서 주변 소음과 함께', label: '활기찬 곳이 좋아', val: 'E' },
+    b: { icon: '🎧', text: '집이나 조용한 방에서 노이즈캔슬링 풀가동', label: '혼자가 집중 잘 돼', val: 'I' },
+  },
+  {
+    dim: 'EI', emoji: '🚀', tag: '⚡ E / I 유형 파악 중',
+    text: '새 프레임워크를 익힐 때 주로?',
+    a: { icon: '👥', text: '스터디 그룹을 만들거나 참여해서 같이 배운다', label: '함께 배우면 더 빨라', val: 'E' },
+    b: { icon: '📖', text: '공식 문서나 유튜브로 혼자 익힌다', label: '내 페이스대로', val: 'I' },
+  },
+  // S/N
+  {
+    dim: 'SN', emoji: '📄', tag: '🌀 S / N 유형 파악 중',
+    text: '공식 문서를 어떻게 활용하나요?',
+    a: { icon: '📝', text: '처음부터 차근차근 읽으며 기초를 다진다', label: '체계적인 게 최고', val: 'S' },
+    b: { icon: '⚡', text: '필요한 부분만 검색해서 일단 돌아가게 만든다', label: '일단 돌려봐야 알지', val: 'N' },
+  },
+  {
+    dim: 'SN', emoji: '🏗️', tag: '🌀 S / N 유형 파악 중',
+    text: '기능 구현 방식은?',
+    a: { icon: '🗺️', text: '요구사항 명세에 맞게 하나씩 정확히 구현한다', label: '스펙이 곧 신뢰', val: 'S' },
+    b: { icon: '💡', text: '"이렇게 하면 더 재밌겠다"며 추가 아이디어를 붙인다', label: '상상이 현실이 되는 거지', val: 'N' },
+  },
+  {
+    dim: 'SN', emoji: '🔮', tag: '🌀 S / N 유형 파악 중',
+    text: '코드를 짤 때 미래 확장성을 어느 정도 고려하나요?',
+    a: { icon: '🎯', text: '현재 요구사항에만 집중, YAGNI 원칙 철저히', label: '오버엔지니어링은 No', val: 'S' },
+    b: { icon: '🌐', text: '나중을 위한 추상화와 확장 포인트를 미리 만든다', label: '미래는 준비하는 자의 것', val: 'N' },
+  },
+  // T/F
+  {
+    dim: 'TF', emoji: '👀', tag: '🧠 T / F 유형 파악 중',
+    text: '코드 리뷰를 할 때 주로 뭘 보나요?',
+    a: { icon: '⚙️', text: '로직 정확성, 성능, 엣지 케이스 등 기술적 완성도', label: '코드는 논리다', val: 'T' },
+    b: { icon: '❤️', text: '가독성, 컨벤션, 팀원이 이해하기 쉬운지', label: '우리 팀원이 읽어야 해', val: 'F' },
+  },
+  {
+    dim: 'TF', emoji: '🛠️', tag: '🧠 T / F 유형 파악 중',
+    text: '기술 스택 선택 기준은?',
+    a: { icon: '📊', text: '성능 벤치마크, 유지보수 비용, 기술적 장단점 분석', label: '데이터가 답이다', val: 'T' },
+    b: { icon: '🌟', text: '팀원 모두 좋아하고 배우고 싶어하는 기술', label: '팀의 행복이 우선', val: 'F' },
+  },
+  {
+    dim: 'TF', emoji: '🐛', tag: '🧠 T / F 유형 파악 중',
+    text: '버그가 프로덕션에 배포됐을 때?',
+    a: { icon: '🔧', text: '원인 분석부터 — 로그, 스택 트레이스, 재현 조건 파악', label: '패닉 금지, 분석 시작', val: 'T' },
+    b: { icon: '🤝', text: '팀에 빠르게 알리고 영향받은 유저부터 챙긴다', label: '사람이 먼저야', val: 'F' },
+  },
+  // J/P
+  {
+    dim: 'JP', emoji: '📋', tag: '🗂️ J / P 유형 파악 중',
+    text: '새 프로젝트를 시작할 때 첫 번째로 하는 것은?',
+    a: { icon: '🗂️', text: '폴더 구조, 기술 스택, 아키텍처를 설계한다', label: '계획이 곧 코드다', val: 'J' },
+    b: { icon: '🎲', text: '일단 main 파일 만들고 코드부터 쓰기 시작한다', label: '돌아가면서 생각하자', val: 'P' },
+  },
+  {
+    dim: 'JP', emoji: '⏰', tag: '🗂️ J / P 유형 파악 중',
+    text: '마감 2시간 전, 기능이 덜 구현됐을 때?',
+    a: { icon: '📌', text: '미리 계획한 우선순위에 따라 핵심 기능만 완성한다', label: '계획대로 처리', val: 'J' },
+    b: { icon: '🔥', text: '마감 압박이 오히려 집중력을 폭발시킨다', label: '이제부터 진짜 시작이야', val: 'P' },
+  },
+  {
+    dim: 'JP', emoji: '💾', tag: '🗂️ J / P 유형 파악 중',
+    text: '커밋 메시지 스타일은?',
+    a: { icon: '📝', text: 'feat: / fix: / docs: 같은 컨벤션 철저히 지킴', label: 'Git 로그는 역사다', val: 'J' },
+    b: { icon: '😅', text: '"일단 저장", "수정", "왜안돼" 같은 솔직한 메시지', label: '내용이 중요하지 뭐', val: 'P' },
+  },
+];
+
+// ══════════════════════════════════════════════
+//  MBTI 결과 데이터
+// ══════════════════════════════════════════════
+const mbtiData = {
+  ISTJ: {
+    name: '레거시 수호자', emoji: '🏛️',
+    tagline: '10년 된 jQuery 코드도 누군가 짜놓은 이유가 있다 믿으며 묵묵히 유지보수하는 당신',
+    devStyle: '명확한 <strong>스펙 문서</strong>를 기반으로 하나씩 체계적으로 구현합니다. 컨벤션을 지키고, 테스트를 작성하며, 변경사항은 꼼꼼히 문서화합니다. <strong>레거시 코드도 존중</strong>하는 편이며, 갑자기 아키텍처를 갈아엎는 걸 선호하지 않습니다.',
+    strengths: ['🛡️ 믿을 수 있는 안정적인 코드를 작성', '📋 철저한 문서화와 코드 컨벤션 준수', '🐛 꼼꼼한 버그 추적과 재현 능력', '⏰ 데드라인을 지키는 책임감'],
+    weakness: ['🚀 새 기술 도입에 보수적일 수 있음', '💡 창의적 해결보다 검증된 방법 선호', '⚡ 빠른 프로토타이핑에 답답함 느낄 수 있음'],
+    pairs: ['ESTP', 'ESFP', 'ENFP'],
+  },
+  ISFJ: {
+    name: '팀의 든든한 백엔드', emoji: '🤲',
+    tagline: '"이 코드 나중에 팀원이 읽어도 이해할 수 있을까?" 를 항상 고민하는 배려쟁이 개발자',
+    devStyle: '팀원들이 쉽게 이해할 수 있는 <strong>읽기 좋은 코드</strong>를 최우선으로 생각합니다. PR 설명을 자세히 작성하고, 코드 리뷰 시 상대방을 배려한 피드백을 남깁니다. <strong>팀의 컨벤션을 먼저 익히고 맞추는</strong> 스타일입니다.',
+    strengths: ['❤️ 팀워크와 협업에서 빛나는 능력', '📖 가독성 높은 코드와 자세한 주석', '🤝 배려있는 코드 리뷰 피드백', '📝 꼼꼼한 PR 설명과 문서화'],
+    weakness: ['🗣️ 의견 충돌 상황에서 자신의 주장 표현 어려움', '⚡ 완벽주의로 인한 속도 저하', '💡 혁신적 아이디어 제안에 소극적'],
+    pairs: ['ESTP', 'ESFP', 'ENTP'],
+  },
+  INFJ: {
+    name: '코드 철학자', emoji: '🔭',
+    tagline: '"이 코드가 사람들의 삶을 어떻게 바꿀까?" 를 먼저 생각하는 뜻있는 개발자',
+    devStyle: '코드의 <strong>사회적 영향력</strong>을 생각하며 개발합니다. 아키텍처 설계 단계에서 많은 시간을 쏟고, 클린코드와 SOLID 원칙을 자연스럽게 따릅니다. <strong>오픈소스 기여</strong>나 사회 문제 해결 프로젝트에 끌리는 편입니다.',
+    strengths: ['🎯 장기적인 비전과 아키텍처 설계', '🌐 코드의 사회적 영향 고려', '✨ 직관적이고 우아한 해결책 도출', '📚 지식 공유와 멘토링'],
+    weakness: ['⏰ 완벽한 설계 추구로 실행 지연', '🔄 현실적 제약과의 갈등', '😤 공감 없는 비판적 피드백에 상처받음'],
+    pairs: ['ENTP', 'ENFP', 'ESTP'],
+  },
+  INTJ: {
+    name: '아키텍처 마스터', emoji: '🏗️',
+    tagline: '코딩 시작 전 이미 머릿속에 완성된 시스템 다이어그램이 있는 전략가',
+    devStyle: '프로젝트 시작 전 <strong>철저한 설계</strong>를 먼저 합니다. "왜 이렇게 만들어야 하는가"에 대한 답 없이 코드를 치지 않습니다. DDD, 클린 아키텍처 같은 <strong>체계적인 패턴</strong>을 선호하며, 비효율적인 코드를 보면 리팩터링 욕구가 솟구칩니다.',
+    strengths: ['🏗️ 시스템 전체를 보는 아키텍처 감각', '⚡ 최적화와 성능 개선 능력', '📐 SOLID, 디자인 패턴 자연스러운 적용', '🎯 복잡한 문제의 명쾌한 해결'],
+    weakness: ['🤝 협업보다 혼자 결정하는 경향', '💬 코드 리뷰에서 직접적인 표현으로 상처', '🔄 완벽주의로 인한 오버엔지니어링'],
+    pairs: ['ENFP', 'ENTP', 'ESFP'],
+  },
+  ISTP: {
+    name: '버그 헌터', emoji: '🕵️',
+    tagline: '에러 메시지 하나로 버그의 소굴까지 파고드는 조용하지만 무서운 디버거',
+    devStyle: '이론보다 <strong>실제로 돌아가는 코드</strong>를 선호합니다. 버그를 만나면 차분하게 분석하며 원인을 찾아냅니다. 필요한 기능을 빠르게 프로토타이핑하고, <strong>저수준 동작 원리</strong>에 호기심이 많습니다. 도구를 커스터마이징하는 걸 즐깁니다.',
+    strengths: ['🔬 뛰어난 디버깅과 문제 분석 능력', '⚙️ 저수준 동작 원리 이해', '🛠️ 도구 커스터마이징과 최적화', '😎 위기 상황에서도 침착한 대처'],
+    weakness: ['📋 문서화나 장기 계획에 흥미 부족', '🗣️ 의사소통보다 코드로 말하는 스타일', '🔄 루틴한 작업에 금방 지루함'],
+    pairs: ['ESTJ', 'ENTJ', 'ESFJ'],
+  },
+  ISFP: {
+    name: 'UI 감성 장인', emoji: '🎨',
+    tagline: '픽셀 하나, 색상 하나에 진심인 디자인 감각 넘치는 프론트엔드 아티스트',
+    devStyle: '사용자가 <strong>실제로 느끼는 경험</strong>을 중심으로 개발합니다. UI/UX에 강한 감수성을 가지고 있고, 디자이너와 소통이 잘됩니다. <strong>반응형, 애니메이션, 마이크로인터랙션</strong>에 특히 강합니다. 자신이 만든 결과물이 실제로 사용되는 걸 볼 때 보람을 느낍니다.',
+    strengths: ['🎨 탁월한 UI/UX 감각', '✨ 섬세한 애니메이션과 인터랙션 구현', '🤝 디자이너와의 원활한 소통', '❤️ 사용자 중심 개발 마인드'],
+    weakness: ['📊 데이터 기반 의사결정보다 감각 의존', '🏗️ 백엔드/인프라에 상대적으로 적은 관심', '⏰ 디테일 집착으로 인한 일정 지연'],
+    pairs: ['ESTJ', 'ESFJ', 'ENTJ'],
+  },
+  INFP: {
+    name: '오픈소스 드리머', emoji: '🌱',
+    tagline: '"세상을 코드로 더 좋게 만들 수 있어" 라는 믿음으로 새벽에 PR을 날리는 이상주의자',
+    devStyle: '자신이 의미 있다고 느끼는 프로젝트에 <strong>폭발적인 열정</strong>을 쏟아냅니다. 오픈소스, 사회 문제 해결, 교육 도구 등에 끌립니다. AI와 대화하듯 코딩하는 <strong>바이브코딩 스타일</strong>과 잘 맞으며, 창의적인 방법으로 문제를 풀어냅니다.',
+    strengths: ['💡 창의적이고 독창적인 아이디어', '🌐 오픈소스 생태계 기여 능력', '✍️ 개발 블로그나 문서 작성 재능', '🔥 가치있는 프로젝트에 대한 몰입력'],
+    weakness: ['⏰ 흥미 잃으면 마무리가 어려움', '📊 비즈니스 로직보다 "멋진 기능" 우선', '🤝 비판적 피드백에 감정적 영향 받음'],
+    pairs: ['ENTJ', 'ESTJ', 'ENFJ'],
+  },
+  INTP: {
+    name: '알고리즘 탐구자', emoji: '⚗️',
+    tagline: '문제 하나를 세 가지 다른 방법으로 풀어보고 가장 우아한 해를 선택하는 이론가',
+    devStyle: '코드를 짜기 전 <strong>다양한 알고리즘과 자료구조</strong>를 머릿속으로 검토합니다. "왜 이렇게 동작하는가"를 파고드는 걸 즐기고, 개념을 완전히 이해해야 다음으로 넘어갑니다. <strong>함수형 프로그래밍, 타입 시스템</strong> 등 이론 탄탄한 영역에 매력을 느낍니다.',
+    strengths: ['🧮 복잡한 알고리즘과 자료구조 이해', '🔭 시스템 동작 원리 깊이 이해', '💡 창의적이고 우아한 문제 해결', '📐 타입 시스템, 함수형 프로그래밍 친화'],
+    weakness: ['📋 분석 마비로 실행이 늦어지는 경향', '🤝 팀 프로세스보다 개인 연구 선호', '📝 문서화나 커뮤니케이션 최소화'],
+    pairs: ['ENTJ', 'ESTJ', 'ENFJ'],
+  },
+  ESTP: {
+    name: '해커톤 킹', emoji: '⚡',
+    tagline: '48시간 해커톤에서 MVP를 뚝딱 완성하는 실행력의 화신, 생각보다 손이 먼저',
+    devStyle: '계획보다 <strong>빠른 실행</strong>을 선호합니다. 일단 돌아가는 무언가를 만들고 나서 개선하는 방식입니다. 팀원과 에너지 넘치게 아이디어를 주고받고, <strong>해커톤이나 스프린트</strong> 환경에서 폭발적인 성과를 냅니다.',
+    strengths: ['🚀 빠른 프로토타이핑과 MVP 개발', '💪 위기 상황에서의 문제 해결 능력', '🎯 현실적이고 실용적인 접근', '🔥 팀에 에너지와 모멘텀 부여'],
+    weakness: ['📋 코드 품질보다 기능 완성 우선', '🔄 기술 부채가 쌓이는 경향', '📝 문서화나 테스트 작성 후순위'],
+    pairs: ['ISFJ', 'ISTJ', 'INFJ'],
+  },
+  ESFP: {
+    name: '팀 에너자이저', emoji: '🎉',
+    tagline: '슬랙에서 제일 먼저 이모지 반응하고, 팀 분위기를 살리는 활력소 개발자',
+    devStyle: '<strong>팀 분위기를 활기차게</strong> 만드는 걸 잘합니다. 짝 프로그래밍을 좋아하고, 동료와 함께 코드를 리뷰하며 배우는 걸 즐깁니다. 사용자가 직접 눈에 띄는 <strong>프론트엔드, 인터랙션</strong> 개발에 특히 즐거움을 느낍니다.',
+    strengths: ['🤝 짝 프로그래밍과 협업 능력', '🎨 사용자 경험 중심의 개발', '⚡ 데모, 발표 능력과 설득력', '❤️ 팀 분위기 메이커'],
+    weakness: ['🏗️ 장기 아키텍처보다 단기 구현 집중', '📊 복잡한 기술적 심화 학습에 인내 필요', '📋 구조화된 계획보다 즉흥적 진행'],
+    pairs: ['ISTJ', 'ISFJ', 'INTJ'],
+  },
+  ENFP: {
+    name: '아이디어 폭발 개발자', emoji: '🌈',
+    tagline: '미팅에서 "이런 거 만들면 어때요?!" 를 세 개씩 던지는 아이디어 제조기',
+    devStyle: '새로운 기술과 라이브러리를 탐험하는 걸 즐기고, <strong>창의적인 기능 아이디어</strong>가 넘칩니다. AI를 활용한 바이브코딩과 찰떡궁합이며, 프롬프트를 재밌게 잘 씁니다. 단, <strong>하나에 집중</strong>하는 게 도전 과제입니다.',
+    strengths: ['💡 무한한 기능 아이디어와 창의성', '🤖 AI 도구 활용 능력 탁월', '🚀 새 기술 빠른 습득과 실험', '🌐 커뮤니티 활동과 네트워킹'],
+    weakness: ['🎯 너무 많은 프로젝트 동시 진행', '📝 아이디어 실현 전 다음 아이디어로', '🏗️ 아키텍처 구조화보다 기능 추가 우선'],
+    pairs: ['INTJ', 'INFJ', 'ISTJ'],
+  },
+  ENTP: {
+    name: '기술 논쟁왕', emoji: '🔥',
+    tagline: '코드 리뷰에서 "근데 이게 더 효율적이지 않나요?" 로 토론에 불을 지피는 지적 자극 전문가',
+    devStyle: '기술 선택에서 <strong>여러 옵션을 비교 분석</strong>하고 팀과 토론하는 걸 즐깁니다. 기존 방식을 당연히 여기지 않고 "더 나은 방법은 없을까?"를 항상 탐색합니다. <strong>새로운 패러다임</strong>(새 언어, 새 패턴)을 빨리 습득합니다.',
+    strengths: ['🔬 기술 비교 분석과 의사결정 능력', '💡 기존 방식을 개선하는 혁신적 사고', '⚡ 새 패러다임 빠른 습득', '🗣️ 기술 발표와 아이디어 설득'],
+    weakness: ['🤝 토론이 잦아 팀 내 마찰 발생 가능', '📋 아이디어 실행보다 분석에 더 많은 시간', '🔄 완성보다 실험에 더 흥미'],
+    pairs: ['INFJ', 'INTJ', 'ISFJ'],
+  },
+  ESTJ: {
+    name: '프로젝트 매니저 DNA', emoji: '📊',
+    tagline: '스프린트 계획, 태스크 분배, 데드라인 관리를 타고난 본능으로 하는 리더형 개발자',
+    devStyle: '프로젝트를 <strong>체계적으로 관리</strong>하며 진행합니다. 태스크를 쪼개고 우선순위를 정하는 데 능합니다. 팀 컨벤션을 먼저 잡고, <strong>일관된 코드 품질</strong>을 유지하려 합니다. 데드라인을 중요하게 여기며 효율적인 팀 운영에 강합니다.',
+    strengths: ['📋 체계적인 프로젝트 관리와 일정 준수', '🎯 명확한 목표 설정과 실행', '👥 팀 컨벤션 수립과 코드 품질 관리', '⚡ 의사결정의 속도와 명확성'],
+    weakness: ['💡 창의적 시도보다 검증된 방법 선호', '🤝 통제력 집중으로 팀원 자율성 제한', '🔄 유연성보다 계획 고수'],
+    pairs: ['ISTP', 'ISFP', 'INTP'],
+  },
+  ESFJ: {
+    name: '팀워크 챔피언', emoji: '🏆',
+    tagline: '"우리 팀 모두 이 코드 이해할 수 있어?" 를 항상 확인하는 팀의 든든한 허브',
+    devStyle: '팀의 <strong>조화와 협업</strong>을 최우선으로 생각합니다. 모든 팀원이 의견을 낼 수 있도록 분위기를 만들고, 코드 리뷰에서 긍정적인 피드백을 먼저 줍니다. <strong>온보딩 문서, 팀 위키</strong>를 잘 정리하는 편입니다.',
+    strengths: ['🤝 팀 내 소통과 협업 촉진', '📖 팀을 위한 문서화와 지식 공유', '❤️ 팀원 온보딩과 멘토링', '🌐 이해관계자와의 소통 능력'],
+    weakness: ['⚙️ 기술적 깊이보다 팀 화합 우선', '🗣️ 갈등 상황에서 직접 대결 회피', '💡 혁신보다 안정적 방법 선호'],
+    pairs: ['ISTP', 'ISFP', 'INTP'],
+  },
+  ENFJ: {
+    name: '개발 멘토', emoji: '🌟',
+    tagline: '주니어 개발자의 성장을 자신의 일처럼 기뻐하는, 팀을 이끄는 영감을 주는 리더',
+    devStyle: '팀원의 <strong>성장과 잠재력</strong>을 이끌어내는 데 탁월합니다. 기술 결정에서도 팀이 함께 학습할 수 있는 방향을 선택합니다. <strong>코드 리뷰, 테크 토크, 멘토링</strong>을 통해 팀 전체 수준을 높이는 걸 즐깁니다.',
+    strengths: ['🌟 팀원 성장을 이끄는 멘토링', '🗣️ 기술 비전 설명과 설득 능력', '🤝 팀의 화합과 방향성 제시', '📚 지식 공유와 문화 형성'],
+    weakness: ['⚙️ 팀 조율에 시간 쏟아 개인 개발 시간 부족', '🎯 모두를 만족시키려는 경향', '🔬 기술 심화보다 사람 관리 집중'],
+    pairs: ['INFP', 'INTP', 'ISFP'],
+  },
+  ENTJ: {
+    name: 'CTO 기질', emoji: '👑',
+    tagline: '"왜 이렇게 만들었어요?" 가 아닌 "이렇게 바꿔야 합니다" 로 말하는 결단력의 아이콘',
+    devStyle: '기술 결정을 빠르고 <strong>명확하게 내립니다</strong>. 시스템 전체 그림을 보고 팀을 이끌며, 기술 부채와 비효율을 참지 못합니다. <strong>스케일업, 마이그레이션, 리팩터링</strong>을 주도하며 팀의 기술 수준을 끌어올립니다.',
+    strengths: ['👑 강력한 기술 리더십과 비전 제시', '⚡ 빠른 의사결정과 실행력', '🏗️ 대규모 시스템 설계와 스케일링', '📈 팀 생산성 향상 주도'],
+    weakness: ['🤝 독단적 결정으로 팀원 의견 소외', '❤️ 공감보다 결과 중심', '🔄 아랫사람 의견보다 자신의 판단 신뢰'],
+    pairs: ['INFP', 'INTP', 'ISFP'],
+  },
+};
+
+// ══════════════════════════════════════════════
+//  퀴즈 로직
+// ══════════════════════════════════════════════
+let current = 0;
+let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+let dimScores = {};
+
+function startQuiz() {
+  current = 0;
+  scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  dimScores = {};
+  document.getElementById('intro-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+
+  // progress
+  const pct = Math.round((current / total) * 100);
+  document.getElementById('progress-label').textContent = `${current + 1} / ${total}`;
+  document.getElementById('progress-pct').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  document.getElementById('dim-tag').textContent = q.tag;
+  document.getElementById('q-num').textContent = `Q${current + 1}`;
+  document.getElementById('q-emoji').textContent = q.emoji;
+  document.getElementById('q-text').textContent = q.text;
+
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+
+  [q.a, q.b].forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `
+      <span class="opt-icon">${opt.icon}</span>
+      <span class="opt-text">
+        ${opt.text}
+        <span class="opt-label">${opt.label}</span>
+      </span>`;
+    btn.addEventListener('click', () => {
+      // visual feedback
+      btn.classList.add(idx === 0 ? 'selected-a' : 'selected-b');
+      Array.from(opts.querySelectorAll('.option-btn')).forEach(b => b.disabled = true);
+
+      // record score
+      scores[opt.val]++;
+      if (!dimScores[q.dim]) dimScores[q.dim] = { a: 0, b: 0 };
+      if (idx === 0) dimScores[q.dim].a++;
+      else dimScores[q.dim].b++;
+
+      setTimeout(() => {
+        current++;
+        if (current < total) {
+          renderQuestion();
+        } else {
+          showResult();
+        }
+      }, 350);
+    });
+    opts.appendChild(btn);
+  });
+
+  // animate card
+  const card = document.getElementById('q-card');
+  card.style.animation = 'none';
+  card.offsetHeight; // reflow
+  card.style.animation = 'slideUp .4s ease';
+}
+
+function getMBTI() {
+  const e = scores.E >= scores.I ? 'E' : 'I';
+  const s = scores.S >= scores.N ? 'S' : 'N';
+  const t = scores.T >= scores.F ? 'T' : 'F';
+  const j = scores.J >= scores.P ? 'J' : 'P';
+  return e + s + t + j;
+}
+
+function showResult() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+  window.scrollTo(0, 0);
+
+  const type = getMBTI();
+  const data = mbtiData[type];
+
+  document.getElementById('res-type').textContent = type;
+  document.getElementById('res-emoji').textContent = data.emoji;
+  document.getElementById('res-name').textContent = data.name;
+  document.getElementById('res-tagline').textContent = data.tagline;
+
+  // bars
+  const barsWrap = document.getElementById('bars-wrap');
+  barsWrap.innerHTML = '';
+  const dims = [
+    { left: 'E 외향', right: 'I 내향', dim: 'EI', va: 'E', vb: 'I' },
+    { left: 'S 현실형', right: 'N 직관형', dim: 'SN', va: 'S', vb: 'N' },
+    { left: 'T 사고형', right: 'F 감정형', dim: 'TF', va: 'T', vb: 'F' },
+    { left: 'J 계획형', right: 'P 즉흥형', dim: 'JP', va: 'J', vb: 'P' },
+  ];
+  dims.forEach(d => {
+    const a = scores[d.va];
+    const b = scores[d.vb];
+    const pct = Math.round((a / (a + b)) * 100);
+    const winner = a >= b ? d.left : d.right;
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <div class="bar-labels">
+        <span class="left">${d.left} ${pct}%</span>
+        <span class="right">${d.right} ${100-pct}%</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:0%" data-w="${pct}"></div>
+      </div>`;
+    barsWrap.appendChild(row);
+  });
+
+  // animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+
+  // dev style
+  document.getElementById('dev-style-box').innerHTML = data.devStyle;
+
+  // strengths
+  const sl = document.getElementById('strengths-list');
+  sl.innerHTML = '';
+  data.strengths.forEach(s => {
+    const li = document.createElement('li');
+    li.className = 'strength-item';
+    const [icon, ...rest] = s.split(' ');
+    li.innerHTML = `<span class="t-icon">${icon}</span>${rest.join(' ')}`;
+    sl.appendChild(li);
+  });
+
+  // weakness
+  const wl = document.getElementById('weakness-list');
+  wl.innerHTML = '';
+  data.weakness.forEach(w => {
+    const li = document.createElement('li');
+    li.className = 'weakness-item';
+    const [icon, ...rest] = w.split(' ');
+    li.innerHTML = `<span class="t-icon">${icon}</span>${rest.join(' ')}`;
+    wl.appendChild(li);
+  });
+
+  // pairs
+  const pc = document.getElementById('pair-chips');
+  pc.innerHTML = '';
+  data.pairs.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'pair-chip';
+    const pd = mbtiData[p];
+    chip.innerHTML = `${pd.emoji} ${p} <small style="font-weight:400;color:#a78bfa">${pd.name}</small>`;
+    pc.appendChild(chip);
+  });
+}
+
+function retryQuiz() {
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('intro-screen').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+
+function copyResult() {
+  const type = getMBTI();
+  const data = mbtiData[type];
+  const text = `나의 바이브코딩 MBTI는 ${type} "${data.name}" ${data.emoji}\n"${data.tagline}"\n\n나의 코딩 MBTI도 알아보기 👉 바이브코딩 MBTI 테스트`;
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }).catch(() => {
+    alert(`결과:\n${text}`);
+  });
+}
+</script>
+</body>
+</html>
